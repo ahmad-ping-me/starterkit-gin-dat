@@ -1,0 +1,25 @@
+# Dockerfile Local (hot reload via Air)
+# Used by .docker/docker-compose-local.yml; the project root is bind-mounted
+# at /app, so source changes on the host trigger a rebuild inside the container.
+FROM golang:1.27.3-alpine
+
+WORKDIR /app
+
+# Set permission tmp folder agar Air bisa buat binary executable
+RUN mkdir -p /app/tmp/ && chmod -R 777 /app/tmp/
+
+# Install air (untuk hot reload). Pinned to a release for reproducible builds;
+# bump together with the Go base image (air v1.67.4 requires Go >= 1.26).
+RUN go install github.com/air-verse/air@v1.67.4
+
+COPY go.mod go.sum ./
+RUN go mod download
+
+COPY . .
+
+# Container port is fixed to 8000 in every environment (local, dev, prod);
+# docker-compose-local.yml sets SERVER_PORT=8000 and maps 8000:8000.
+ENV SERVER_PORT=8000
+EXPOSE 8000
+
+CMD ["air"]

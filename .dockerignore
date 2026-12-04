@@ -1,0 +1,21 @@
+# Secrets: configuration is injected at runtime via env_file / environment.
+.env
+secrets/
+
+# VCS & editor
+.git/
+.gitignore
+.idea/
+.vscode/
+.cursor/
+.DS_Store
+
+# Build outputs & local artifacts
+tmp/
+dist/
+build/
+*.log
+*.out
+coverage.out
+starterkit-gin-dat
+main

@@ -1,0 +1,105 @@
+# Local development stack (Postgres + Redis + app with hot reload).
+#
+#   docker compose -f .docker/docker-compose-local.yml up -d --build
+#
+# Requires ../.env (copy from .env.example) for app settings such as JWT_SECRET.
+# Database and Redis values below override .env so the app always reaches the
+# postgres/redis containers, regardless of what MASTER_*/REPLICA_*/REDIS_* say in
+# .env (REDIS_PASSWORD still comes from .env). See README "Docker Development".
+name: starterkit-gin-dat-local
+
+services:
+  postgres:
+    image: postgres:18-bookworm
+    container_name: starterkit-gin-dat-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: db_app
+      POSTGRES_USER: user_app
+      POSTGRES_PASSWORD: rahasia123
+    ports:
+      - "5432:5432"
+    volumes:
+      # Postgres 18 images keep PGDATA under /var/lib/postgresql/18/docker and
+      # declare /var/lib/postgresql as the volume; mount that path to persist data.
+      - postgres_data:/var/lib/postgresql
+    networks:
+      - network-app
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user_app -d db_app"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:8.8.4-alpine
+    container_name: starterkit-gin-dat-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - network-app
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    command: redis-server --appendonly yes
+
+  server:
+    build:
+      context: ..
+      dockerfile: .docker/Dockerfile-local
+    container_name: starterkit-gin-dat-server
+    restart: unless-stopped
+    working_dir: /app
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ..:/app
+      - go-mod-cache:/go/pkg/mod
+      - go-build-cache:/root/.cache/go-build
+    ports:
+      - "8000:8000"
+    networks:
+      - network-app
+    env_file:
+      - ../.env
+    environment:
+      TZ: Asia/Jakarta
+      SERVER_HOST: 0.0.0.0
+      SERVER_PORT: "8000"
+      MASTER_DB_HOST: postgres
+      MASTER_DB_PORT: "5432"
+      MASTER_DB_NAME: db_app
+      MASTER_DB_USER: user_app
+      MASTER_DB_PASSWORD: rahasia123
+      MASTER_SSL_MODE: disable
+      REPLICA_DB_HOST: postgres
+      REPLICA_DB_PORT: "5432"
+      REPLICA_DB_NAME: db_app
+      REPLICA_DB_USER: user_app
+      REPLICA_DB_PASSWORD: rahasia123
+      REPLICA_SSL_MODE: disable
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      REDIS_DB: "0"
+      REDIS_SCHEME: tcp
+      REDIS_PREFIX: starterkit_gin_dat_
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+  go-mod-cache:
+  go-build-cache:
+
+networks:
+  network-app:
+    driver: bridge

@@ -1,0 +1,19 @@
+starterkit-gin-dat
+https://github.com/ahmad-ping-me/starterkit-gin-dat
+
+This product is a modified version of boilerplate-gin-dat
+(https://github.com/bonarizki-dat/boilerplate-gin-dat), licensed under the
+Apache License, Version 2.0. The original copyright remains with its author.
+
+Modifications made in this version:
+
+  - Upgraded to the latest Go version (Go 1.27.3), including the Go toolchain
+    in go.mod, the golang Docker base images and the Air live-reload tool.
+  - Added Redis configuration support: REDIS_* settings validated at startup,
+    a go-redis v9 adapter, a CacheService with automatic key prefixing, a Redis
+    check in /health, a redis service in the local Docker Compose stack, and
+    the related unit and integration tests.
+  - Made the project reusable as a starter kit: project-neutral names and
+    scripts/new-project.sh to create a new service from it.
+
+See the git history for the full list of changes.
